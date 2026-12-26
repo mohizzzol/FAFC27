@@ -36,22 +36,72 @@ private val Ink = Color(0xFF09090D)
 private val Panel = Color(0xFF17171E)
 private val Crimson = Color(0xFFE13D55)
 private val Muted = Color(0xFFAAAAB5)
-private val comps = listOf("UEFA Champions League", "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "UEFA Europa League", "FIFA World Cup")
+private val comps = listOf(
+    "UEFA Champions League", "UEFA Europa League", "UEFA Conference League",
+    "Domestic League", "Domestic Cup", "FIFA World Cup"
+)
+private val pathways = listOf(
+    "Domestic League Route",
+    "Domestic Cup Route",
+    "Champions League Route",
+    "Europa League Route",
+    "Conference League Route",
+    "International Route • World Cup"
+)
 data class Player(val name:String, val pos:String, val rating:Int, val value:Int, val nation:String, val age:Int = 25, val era:String = "Today’s Stars") {
     val nationality:String get() = nation.substringBefore(" • ")
     val currentClub:String get() = nation.substringAfter(" • ", "Club information unavailable")
     val imageSearchName:String get() = name
 }
-data class Manager(val name:String, var budget:Int, val squad:MutableList<Player> = mutableListOf(), var competition:String = comps[0], var league:String = "Spain • La Liga", var club:String = "Choose a club", val lineup:MutableMap<Int,String> = mutableMapOf(), var tactic:String = "Balanced")
+data class Manager(
+    val name:String,
+    var budget:Int,
+    val squad:MutableList<Player> = mutableListOf(),
+    var competition:String = comps[0],
+    var pathway:String = pathways[0],
+    var league:String = "Spain • La Liga",
+    var club:String = "Choose a club",
+    val lineup:MutableMap<Int,String> = mutableMapOf(),
+    var tactic:String = "Balanced"
+)
 data class AIRival(val name:String, var budget:Int = 500, val squad:MutableList<Player> = mutableListOf())
+data class AIClubRoster(val club:String, val league:String, val squad:List<Player>)
+data class LoadedAuctionDatabase(val auctionPlayers:List<Player>, val aiClubRosters:List<AIClubRoster>)
+
+// 2026/27 club membership snapshot for the six selected European leagues.
 private val leagueClubs = linkedMapOf(
-    "England • Premier League" to listOf("Arsenal", "Aston Villa", "Bournemouth", "Brentford", "Brighton", "Chelsea", "Crystal Palace", "Everton", "Fulham", "Liverpool", "Manchester City", "Manchester United", "Newcastle United", "Nottingham Forest", "Tottenham Hotspur", "West Ham United", "Wolverhampton Wanderers"),
-    "Spain • La Liga" to listOf("Real Madrid", "Barcelona", "Atlético Madrid", "Athletic Club", "Real Sociedad", "Villarreal", "Real Betis", "Sevilla", "Valencia", "Girona"),
-    "France • Ligue 1" to listOf("Paris Saint-Germain", "Marseille", "Monaco", "Lyon", "Lille", "Nice", "Lens", "Rennes", "Strasbourg"),
-    "Germany • Bundesliga" to listOf("Bayern Munich", "Borussia Dortmund", "Bayer Leverkusen", "RB Leipzig", "Eintracht Frankfurt", "Stuttgart", "Freiburg", "Wolfsburg"),
-    "Italy • Serie A" to listOf("Inter Milan", "AC Milan", "Juventus", "Napoli", "Roma", "Lazio", "Atalanta", "Fiorentina", "Bologna"),
-    "USA • MLS" to listOf("Inter Miami", "LAFC", "LA Galaxy", "New York City FC", "Seattle Sounders", "Atlanta United"),
-    "Saudi Arabia • Pro League" to listOf("Al Nassr", "Al Hilal", "Al Ittihad", "Al Ahli", "Al Ettifaq")
+    "England • Premier League" to listOf(
+        "Arsenal", "Aston Villa", "Bournemouth", "Brentford", "Brighton & Hove Albion", "Chelsea",
+        "Coventry City", "Crystal Palace", "Everton", "Fulham", "Hull City", "Ipswich Town",
+        "Leeds United", "Liverpool", "Manchester City", "Manchester United", "Newcastle United",
+        "Nottingham Forest", "Sunderland", "Tottenham Hotspur"
+    ),
+    "Spain • La Liga" to listOf(
+        "Alavés", "Athletic Club", "Atlético Madrid", "Barcelona", "Celta Vigo", "Deportivo de La Coruña",
+        "Elche", "Espanyol", "Getafe", "Levante", "Málaga", "Osasuna", "Racing Santander",
+        "Rayo Vallecano", "Real Betis", "Real Madrid", "Real Sociedad", "Sevilla", "Valencia", "Villarreal"
+    ),
+    "Italy • Serie A" to listOf(
+        "Atalanta", "Bologna", "Cagliari", "Como", "Fiorentina", "Frosinone", "Genoa", "Inter Milan",
+        "Juventus", "Lazio", "Lecce", "AC Milan", "Monza", "Napoli", "Parma", "Roma", "Sassuolo",
+        "Torino", "Udinese", "Venezia"
+    ),
+    "Germany • Bundesliga" to listOf(
+        "FC Augsburg", "Bayern Munich", "Bayer Leverkusen", "Borussia Dortmund", "Borussia Mönchengladbach",
+        "Eintracht Frankfurt", "Hamburger SV", "1. FC Köln", "1. FC Union Berlin", "Mainz 05",
+        "RB Leipzig", "SC Freiburg", "SC Paderborn", "FC Schalke 04", "SV Elversberg",
+        "TSG Hoffenheim", "VfB Stuttgart", "Werder Bremen"
+    ),
+    "France • Ligue 1" to listOf(
+        "AJ Auxerre", "Angers", "AS Monaco", "ESTAC Troyes", "Le Havre", "Le Mans", "Lens", "Lille",
+        "Lorient", "Lyon", "Marseille", "Nice", "Paris FC", "Paris Saint-Germain", "Rennes",
+        "Stade Brestois", "Strasbourg", "Toulouse"
+    ),
+    "Netherlands • Eredivisie" to listOf(
+        "ADO Den Haag", "Ajax", "AZ", "Excelsior", "FC Groningen", "FC Twente", "FC Utrecht",
+        "Feyenoord", "Fortuna Sittard", "Go Ahead Eagles", "NEC Nijmegen", "PEC Zwolle",
+        "PSV Eindhoven", "SC Cambuur", "SC Heerenveen", "Sparta Rotterdam", "Telstar", "Willem II"
+    )
 )
 private val leagues = leagueClubs.keys.toList()
 data class Standing(val name:String, val played:Int, val won:Int, val drawn:Int, val lost:Int, val gf:Int, val ga:Int, val points:Int)
@@ -155,6 +205,89 @@ private val pool = listOf(
     Player("Gianni Rivera","CAM",93,65,"Italy • Icon / retired",83,"Grandpa’s Era"),
 )
 
+private const val AUCTION_DATABASE_URL = "https://raw.githubusercontent.com/RonGO4/Football-Player-Dataset-2022-2023-/main/Football%20player_stats%20.csv"
+
+private fun normalizePlayerName(name:String):String = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)
+    .replace(Regex("\\p{Mn}+"), "")
+    .lowercase()
+    .replace(Regex("[^a-z0-9]"), "")
+
+private fun parseCsvRow(line:String):List<String> {
+    val fields=mutableListOf<String>()
+    val cell=StringBuilder()
+    var quoted=false
+    var i=0
+    while(i<line.length) {
+        val c=line[i]
+        when {
+            c=='"' && quoted && i+1<line.length && line[i+1]=='"' -> { cell.append('"'); i++ }
+            c=='"' -> quoted=!quoted
+            c==',' && !quoted -> { fields.add(cell.toString().trim()); cell.setLength(0) }
+            else -> cell.append(c)
+        }
+        i++
+    }
+    fields.add(cell.toString().trim())
+    return fields
+}
+
+private fun csvNumber(row:List<String>, index:Int):Double = row.getOrNull(index)?.replace(",", "")?.toDoubleOrNull() ?: 0.0
+
+private suspend fun loadExpandedAuctionPlayers():LoadedAuctionDatabase = withContext(Dispatchers.IO) {
+    val connection=URL(AUCTION_DATABASE_URL).openConnection()
+    connection.connectTimeout=15000
+    connection.readTimeout=20000
+    val csv=connection.getInputStream().bufferedReader().use { it.readText() }
+    val bestByName=linkedMapOf<String,Pair<List<String>,Double>>()
+    csv.lineSequence().drop(1).forEach { line ->
+        if(line.isBlank()) return@forEach
+        val row=parseCsvRow(line)
+        val name=row.getOrNull(0)?.trim().orEmpty()
+        if(name.isBlank() || row.size<8) return@forEach
+        val key=normalizePlayerName(name)
+        if(key.isBlank()) return@forEach
+        val minutes=csvNumber(row,7)
+        val previous=bestByName[key]
+        if(previous==null || minutes>previous.second) bestByName[key]=row to minutes
+    }
+    fun makePlayer(row:List<String>):Player {
+        val name=row.getOrNull(0)?.trim().orEmpty()
+        val code=row.getOrNull(1)?.trim().orEmpty().ifBlank { "INT" }
+        val rawPos=row.getOrNull(2).orEmpty().uppercase()
+        val positions=rawPos.split(',').map { it.trim() }.filter { it.isNotBlank() }
+        val mapped=positions.map { p -> when(p) { "GK" -> "GK"; "DF" -> "CB"; "MF" -> "CM"; "FW" -> "ST"; else -> p } }.distinct()
+        val position=mapped.joinToString("/").ifBlank { "CM" }
+        val club=row.getOrNull(3)?.trim().orEmpty().ifBlank { "Unknown club" }
+        val born=row.getOrNull(5)?.toIntOrNull() ?: 2000
+        val age=(2026-born).coerceIn(16,45)
+        val appearances=csvNumber(row,6)
+        val minutes=csvNumber(row,7)
+        val goals=csvNumber(row,9)
+        val assists=csvNumber(row,10)
+        val rating=(62 + (appearances/4.0).toInt().coerceAtMost(6) + (goals*0.7).toInt().coerceAtMost(8) + (assists*0.5).toInt().coerceAtMost(5) + (minutes/1800.0).toInt().coerceAtMost(4)).coerceIn(60,89)
+        val value=((rating-55)*2).coerceIn(1,75)
+        return Player(name,position,rating,value,"$code • $club (2022/23 snapshot)",age,"2022/23 Archive")
+    }
+    val baseKeys=pool.map { normalizePlayerName(it.name) }.toSet()
+    val archiveRows=bestByName.values.map { it.first }.filter { row -> normalizePlayerName(row[0]) !in baseKeys }
+    val archivePlayers=archiveRows.map { makePlayer(it) }
+    // Seed four real AI clubs with their own archived squads. These players are removed from the auction pool.
+    val aiClubRosters=archiveRows.groupBy { it.getOrNull(3)?.trim().orEmpty() }
+        .filter { (club,rows) -> club.isNotBlank() && rows.size>=11 }
+        .entries
+        .sortedByDescending { it.value.size }
+        .take(4)
+        .map { (club,rows) ->
+            AIClubRoster(club, rows.firstOrNull()?.getOrNull(4).orEmpty(), rows.sortedByDescending { csvNumber(it,7) }.take(15).map { makePlayer(it) })
+        }
+    val reservedNames=aiClubRosters.flatMap { it.squad }.map { normalizePlayerName(it.name) }.toSet()
+    val auctionPlayers=archivePlayers.filterNot { normalizePlayerName(it.name) in reservedNames }
+        .sortedWith(compareByDescending<Player> { it.rating }.thenBy { it.name })
+        .take(1200)
+    LoadedAuctionDatabase(auctionPlayers,aiClubRosters)
+}
+
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -177,22 +310,42 @@ fun FAFC27App() {
     var log by remember { mutableStateOf("Welcome to the auction room.") }
     var table by remember { mutableStateOf(emptyList<Standing>()) }
     var selectedComp by remember { mutableStateOf(comps[0]) }
-    var aiRivals by remember { mutableStateOf(listOf(AIRival("AI • North London"), AIRival("AI • Munich"), AIRival("AI • Milan"), AIRival("AI • Paris"))) }
+    var aiRivals by remember { mutableStateOf(listOf<AIRival>()) }
+    var aiRivalTemplates by remember { mutableStateOf(listOf<AIRival>()) }
     var passCount by remember { mutableIntStateOf(0) }
     var selectedManager by remember { mutableIntStateOf(0) }
     var selectedProfile by remember { mutableStateOf<Player?>(null) }
     var matchReport by remember { mutableStateOf("Set your tactics, then simulate a match.") }
     var transferFeed by remember { mutableStateOf(listOf("Transfer market opened. Player movements in this session appear here.")) }
+    var auctionPool by remember { mutableStateOf(pool) }
+    var databaseStatus by remember { mutableStateOf("CONNECTING TO PLAYER DATABASE...") }
+    var databaseReady by remember { mutableStateOf(false) }
+    var databaseAttempt by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(databaseAttempt) {
+        databaseReady=false
+        databaseStatus="LOADING REAL PLAYER DATABASE..."
+        val loaded=runCatching { loadExpandedAuctionPlayers() }.getOrNull()
+        if(loaded!=null && loaded.auctionPlayers.size>=804 && loaded.aiClubRosters.size>=4) {
+            auctionPool=(pool+loaded.auctionPlayers).distinctBy { normalizePlayerName(it.name) }
+            aiRivalTemplates=loaded.aiClubRosters.map { AIRival("AI • ${it.club}",500,it.squad.toMutableList()) }
+            aiRivals=aiRivalTemplates.map { it.copy(squad=it.squad.toMutableList()) }
+            databaseReady=auctionPool.size>=900
+            databaseStatus=if(databaseReady) "DATABASE READY • ${auctionPool.size} AUCTION PLAYERS • ${aiRivalTemplates.size} AI CLUB SQUADS EXCLUDED" else "DATABASE INCOMPLETE • ${auctionPool.size} PLAYERS"
+        } else {
+            databaseStatus="DATABASE LOAD FAILED • CHECK INTERNET AND RETRY"
+        }
+    }
 
     MaterialTheme(colorScheme = darkColorScheme(primary=Crimson, background=Ink, surface=Panel, onBackground=Color.White, onSurface=Color.White)) {
         Surface(Modifier.fillMaxSize(), color=Ink) {
             when(screen) {
-                "home" -> HomeScreen(playerCount, {playerCount=it}, budget, {budget=it}, squadSize, {squadSize=it}, managerNames, {managerNames=it}, {
+                "home" -> HomeScreen(playerCount, {playerCount=it}, budget, {onBudgetValue -> budget=onBudgetValue}, squadSize, {squadSize=it}, managerNames, {managerNames=it}, databaseStatus, databaseReady, {databaseAttempt++}, {
                     managers = (0 until playerCount).map { Manager(managerNames[it].ifBlank { "Player ${it+1}" }, budget) }
-                    available = pool.shuffled(); turn=0; current=available.firstOrNull(); bid=1; passCount=0; aiRivals=listOf(AIRival("AI • North London"), AIRival("AI • Munich"), AIRival("AI • Milan"), AIRival("AI • Paris")); log="Auction opened. ${managers[0].name}, you're up."
+                    available = auctionPool.shuffled(); turn=0; current=available.firstOrNull(); bid=1; passCount=0; aiRivals=aiRivalTemplates.map { it.copy(budget=500,squad=it.squad.toMutableList()) }; log="Auction opened. ${managers[0].name}, you're up."
                     screen="auction"
                 })
-                "auction" -> AuctionScreen(managers, available, turn, current, bid, log, squadSize,
+                "auction" -> AuctionScreen(managers, available, turn, current, bid, log, squadSize, auctionPool.size,
                     onBid={ amount ->
                         val p=current ?: return@AuctionScreen
                         val m=managers[turn]
@@ -221,7 +374,7 @@ fun FAFC27App() {
                         }
                     },
                     onBack={screen="home"})
-                "competitions" -> CompetitionScreen(managers, { idx,comp -> managers[idx].competition=comp; managers=managers.toList() }, { idx,league,club ->
+                "competitions" -> CompetitionScreen(managers, { idx,comp -> managers[idx].competition=comp; managers=managers.toList() }, { idx,path -> managers[idx].pathway=path; managers=managers.toList() }, { idx,league,club ->
                     managers[idx].league=league; managers[idx].club=club; managers=managers.toList()
                 }, {
                     table = simulate(managers); screen="season"
@@ -270,7 +423,7 @@ fun Card(content:@Composable ColumnScope.()->Unit) {
     Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(16.dp), content=content)
 }
 @Composable
-fun HomeScreen(count:Int,onCount:(Int)->Unit,budget:Int,onBudget:(Int)->Unit,size:Int,onSize:(Int)->Unit,names:List<String>,onNames:(List<String>)->Unit,start:()->Unit) {
+fun HomeScreen(count:Int,onCount:(Int)->Unit,budget:Int,onBudget:(Int)->Unit,size:Int,onSize:(Int)->Unit,names:List<String>,onNames:(List<String>)->Unit,databaseStatus:String,databaseReady:Boolean,onRetryDatabase:()->Unit,start:()->Unit) {
     Column(Modifier.fillMaxSize()) {
         Header("CREATE YOUR DYNASTY")
         LazyColumn(Modifier.weight(1f).padding(16.dp), verticalArrangement=Arrangement.spacedBy(14.dp)) {
@@ -293,21 +446,27 @@ fun HomeScreen(count:Int,onCount:(Int)->Unit,budget:Int,onBudget:(Int)->Unit,siz
                 Spacer(Modifier.height(12.dp)); Text("SQUAD SIZE", color=Crimson, fontWeight=FontWeight.Bold)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { listOf(18,22,26,30).forEach { v -> FilterChip(selected=size==v,onClick={onSize(v)},label={Text("$v players")}) } }
             } }
-            item { Button(onClick=start, modifier=Modifier.fillMaxWidth().height(54.dp), colors=ButtonDefaults.buttonColors(containerColor=Crimson)) { Icon(Icons.Default.SportsSoccer,null); Spacer(Modifier.width(8.dp)); Text("CREATE FOOTBALL UNIVERSE",fontWeight=FontWeight.Bold) } }
-            item { Text("MVP build • Local session • No account required", color=Muted, fontSize=11.sp) }
+            item { Card {
+                Text("AUCTION DATABASE", color=Crimson, fontWeight=FontWeight.Bold)
+                Text(databaseStatus, color=if(databaseReady) Color(0xFF77D6A0) else Muted, fontSize=12.sp, fontWeight=FontWeight.Bold)
+                Text("Includes the hand-curated stars and legends plus a distinct 2022/23 top-league player archive. Archive ratings and values are game estimates, not official ratings.", color=Muted, fontSize=10.sp)
+                if(!databaseReady) TextButton(onClick=onRetryDatabase) { Text("RETRY DATABASE LOAD", color=Crimson) }
+            } }
+            item { Button(onClick=start, enabled=databaseReady, modifier=Modifier.fillMaxWidth().height(54.dp), colors=ButtonDefaults.buttonColors(containerColor=Crimson, disabledContainerColor=Color.DarkGray)) { Icon(Icons.Default.SportsSoccer,null); Spacer(Modifier.width(8.dp)); Text(if(databaseReady) "CREATE FOOTBALL UNIVERSE" else "WAITING FOR 900+ PLAYERS",fontWeight=FontWeight.Bold) } }
+            item { Text("Internet required to load the expanded player archive • No account required", color=Muted, fontSize=11.sp) }
         }
     }
 }
 
 @Composable
-fun AuctionScreen(ms:List<Manager>,available:List<Player>,turn:Int,current:Player?,bid:Int,log:String,max:Int,onBid:(Int)->Unit,onPass:()->Unit,onBack:()->Unit) {
+fun AuctionScreen(ms:List<Manager>,available:List<Player>,turn:Int,current:Player?,bid:Int,log:String,max:Int,totalPlayers:Int,onBid:(Int)->Unit,onPass:()->Unit,onBack:()->Unit) {
     var amount by remember(current,turn) { mutableIntStateOf(maxOf(1,current?.value?.div(10) ?: 1)) }
     var showProfile by remember(current) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         Header("LIVE AUCTION")
         Column(Modifier.weight(1f).padding(16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween) {
-                Text("LOT ${pool.size-available.size+1}", color=Muted); Text("${available.size} PLAYERS LEFT", color=Crimson, fontWeight=FontWeight.Bold)
+                Text("LOT ${totalPlayers-available.size+1}", color=Muted); Text("${available.size} PLAYERS LEFT", color=Crimson, fontWeight=FontWeight.Bold)
             }
             Card {
                 Text("ON THE BLOCK", color=Crimson, fontWeight=FontWeight.Bold)
@@ -338,13 +497,13 @@ fun AuctionScreen(ms:List<Manager>,available:List<Player>,turn:Int,current:Playe
 }
 
 @Composable
-fun CompetitionScreen(ms:List<Manager>,onCompetition:(Int,String)->Unit,onClubSetup:(Int,String,String)->Unit,finish:()->Unit) {
+fun CompetitionScreen(ms:List<Manager>,onCompetition:(Int,String)->Unit,onPathway:(Int,String)->Unit,onClubSetup:(Int,String,String)->Unit,finish:()->Unit) {
     Column(Modifier.fillMaxSize()) {
         Header("BUILD YOUR CLUBS")
         LazyColumn(Modifier.weight(1f).padding(16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item {
                 Text("CLAIM A PLACE IN FOOTBALL.", fontSize=25.sp, fontWeight=FontWeight.Black)
-                Text("Every manager chooses their own country, league and one real club to replace. Different managers can build in different countries.", color=Muted)
+                Text("Choose from all clubs in the six selected European top divisions for the 2026/27 season: Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and Eredivisie. Each manager replaces one club.", color=Muted)
             }
             items(ms.indices.toList()) { i ->
                 Card {
@@ -353,6 +512,7 @@ fun CompetitionScreen(ms:List<Manager>,onCompetition:(Int,String)->Unit,onClubSe
                     var leagueExpanded by remember { mutableStateOf(false) }
                     var clubExpanded by remember { mutableStateOf(false) }
                     var compExpanded by remember { mutableStateOf(false) }
+                    var pathwayExpanded by remember { mutableStateOf(false) }
                     val usedByOthers = ms.filterIndexed { index, _ -> index != i }.map { it.club }.filter { it != "Choose a club" }.toSet()
                     val options = leagueClubs[ms[i].league].orEmpty().filterNot { it in usedByOthers }
                     Text("COUNTRY / LEAGUE", color=Crimson, fontSize=10.sp, fontWeight=FontWeight.Bold)
@@ -373,13 +533,26 @@ fun CompetitionScreen(ms:List<Manager>,onCompetition:(Int,String)->Unit,onClubSe
                     if (ms[i].club == "Choose a club") Text("Your custom club will take this club's place. A real club can only be replaced once per game.", color=Muted, fontSize=11.sp)
                     else Text("${ms[i].club} will be replaced by ${ms[i].name} in ${ms[i].league}.", color=Crimson, fontSize=11.sp)
                     Divider(color=Color.DarkGray, modifier=Modifier.padding(vertical=8.dp))
-                    Text("COMPETITION", color=Crimson, fontSize=10.sp, fontWeight=FontWeight.Bold)
+                    Text("PLAYER CAREER PATHWAY", color=Crimson, fontSize=10.sp, fontWeight=FontWeight.Bold)
+                    Box {
+                        OutlinedButton(onClick={pathwayExpanded=true}, modifier=Modifier.fillMaxWidth()) { Text(ms[i].pathway); Spacer(Modifier.weight(1f)); Text("⌄") }
+                        DropdownMenu(expanded=pathwayExpanded,onDismissRequest={pathwayExpanded=false}) {
+                            pathways.forEach { path -> DropdownMenuItem(text={Text(path)},onClick={onPathway(i,path);pathwayExpanded=false}) }
+                        }
+                    }
+                    Text("TARGET COMPETITION", color=Crimson, fontSize=10.sp, fontWeight=FontWeight.Bold)
                     Box {
                         OutlinedButton(onClick={compExpanded=true}, modifier=Modifier.fillMaxWidth()) { Text(ms[i].competition); Spacer(Modifier.weight(1f)); Text("⌄") }
                         DropdownMenu(expanded=compExpanded,onDismissRequest={compExpanded=false}) {
                             comps.forEach { c -> DropdownMenuItem(text={Text(c)},onClick={onCompetition(i,c);compExpanded=false}) }
                         }
                     }
+                    Text(
+                        if (ms[i].competition == "FIFA World Cup" || ms[i].pathway.contains("World Cup"))
+                            "WORLD CUP PATH: your club players can be selected for their national teams by nationality. International tournament simulation is a separate mode."
+                        else "PATHWAY: progress through the selected route and target competition.",
+                        color=Muted, fontSize=10.sp
+                    )
                 }
             }
             item {
@@ -424,7 +597,8 @@ fun SeasonScreen(ms:List<Manager>,table:List<Standing>,back:()->Unit,home:()->Un
             items(ms) { m ->
                 Card {
                     Text(m.name, fontWeight=FontWeight.Bold)
-                    Text("Replaces ${m.club}  •  ${m.league}  •  ${m.competition}", color=Crimson, fontSize=12.sp)
+                    Text("Replaces ${m.club}  •  ${m.league}", color=Crimson, fontSize=12.sp)
+                    Text("PATHWAY: ${m.pathway}  •  TARGET: ${m.competition}", color=Muted, fontSize=10.sp)
                     Text("${m.squad.size} players • Remaining $${m.budget}M", color=Muted, fontSize=12.sp)
                     TextButton(onClick={openTactics(ms.indexOf(m))}) { Text("EDIT FORMATION & TACTICS  ↗", color=Crimson) }
                     m.squad.forEach { p -> TextButton(onClick={profile=p}, contentPadding=PaddingValues(vertical=1.dp)) { Text("• ${p.name} (${p.pos}, ${p.rating})", fontSize=12.sp, color=Color.White) } }
