@@ -37,7 +37,7 @@ private val Panel = Color(0xFF17171E)
 private val Crimson = Color(0xFFE13D55)
 private val Muted = Color(0xFFAAAAB5)
 private val comps = listOf("UEFA Champions League", "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "UEFA Europa League", "FIFA World Cup")
-data class Player(val name:String, val pos:String, val rating:Int, val value:Int, val nation:String, val age:Int = 25) {
+data class Player(val name:String, val pos:String, val rating:Int, val value:Int, val nation:String, val age:Int = 25, val era:String = "Today’s Stars") {
     val nationality:String get() = nation.substringBefore(" • ")
     val currentClub:String get() = nation.substringAfter(" • ", "Club information unavailable")
     val imageSearchName:String get() = name
@@ -57,20 +57,102 @@ private val leagues = leagueClubs.keys.toList()
 data class Standing(val name:String, val played:Int, val won:Int, val drawn:Int, val lost:Int, val gf:Int, val ga:Int, val points:Int)
 
 private val pool = listOf(
-    Player("Kylian Mbappé","ST/LW",95,150,"France • Real Madrid"), Player("Erling Haaland","ST",94,145,"Norway • Manchester City"),
-    Player("Jude Bellingham","CM",93,130,"England • Real Madrid"), Player("Vinícius Júnior","LW",93,125,"Brazil • Real Madrid"),
-    Player("Rodri","CDM",92,110,"Spain • Manchester City"), Player("Mohamed Salah","RW",91,95,"Egypt • Liverpool"),
-    Player("Harry Kane","ST",92,100,"England • Bayern Munich"), Player("Lamine Yamal","RW",90,105,"Spain • Barcelona"),
-    Player("Bukayo Saka","RW",90,95,"England • Arsenal"), Player("Kevin De Bruyne","CM",91,80,"Belgium • Napoli"),
-    Player("Federico Valverde","CM",90,85,"Uruguay • Real Madrid"), Player("Achraf Hakimi","RB",89,65,"Morocco • PSG"),
-    Player("William Saliba","CB",89,70,"France • Arsenal"), Player("Virgil van Dijk","CB",90,65,"Netherlands • Liverpool"),
-    Player("Alisson Becker","GK",90,55,"Brazil • Liverpool"), Player("Thibaut Courtois","GK",90,55,"Belgium • Real Madrid"),
-    Player("Nuno Mendes","LB",88,55,"Portugal • PSG"), Player("Jamal Musiala","CAM",90,90,"Germany • Bayern Munich"),
-    Player("Florian Wirtz","CAM",90,90,"Germany • Liverpool"), Player("Neymar Jr","LW/CAM",88,45,"Brazil • Santos"),
-    Player("Lionel Messi","RW/CAM",91,60,"Argentina • Inter Miami"), Player("Cristiano Ronaldo","ST",88,35,"Portugal • Al Nassr"),
-    Player("Khvicha Kvaratskhelia","LW",89,75,"Georgia • PSG"), Player("Ousmane Dembélé","RW",89,70,"France • PSG"),
-    Player("Pedri","CM",89,80,"Spain • Barcelona"), Player("Rafael Leão","LW",88,70,"Portugal • AC Milan"),
-    Player("Rúben Dias","CB",89,65,"Portugal • Manchester City"), Player("Gianluigi Donnarumma","GK",89,50,"Italy • PSG")
+    Player("Michael Olise","RW/CAM",90,95,"France • Club to verify",24,"Today’s Stars"),
+    Player("Lamine Yamal","RW",92,150,"Spain • Club to verify",19,"Today’s Stars"),
+    Player("Jamal Musiala","CAM/CM",91,110,"Germany • Club to verify",23,"Today’s Stars"),
+    Player("Florian Wirtz","CAM/CM",91,120,"Germany • Club to verify",23,"Today’s Stars"),
+    Player("Cole Palmer","CAM/RW",90,105,"England • Club to verify",24,"Today’s Stars"),
+    Player("Bukayo Saka","RW",90,110,"England • Club to verify",25,"Today’s Stars"),
+    Player("Jude Bellingham","CM/CAM",93,150,"England • Club to verify",23,"Today’s Stars"),
+    Player("Kylian Mbappé","ST/LW",95,180,"France • Club to verify",28,"Today’s Stars"),
+    Player("Erling Haaland","ST",94,170,"Norway • Club to verify",26,"Today’s Stars"),
+    Player("Vinícius Júnior","LW",93,155,"Brazil • Club to verify",26,"Today’s Stars"),
+    Player("Rodri","CDM",92,110,"Spain • Club to verify",30,"Today’s Stars"),
+    Player("Pedri","CM",90,110,"Spain • Club to verify",24,"Today’s Stars"),
+    Player("Gavi","CM",87,80,"Spain • Club to verify",22,"Today’s Stars"),
+    Player("Declan Rice","CDM/CM",90,105,"England • Club to verify",27,"Today’s Stars"),
+    Player("Federico Valverde","CM/RM",91,120,"Uruguay • Club to verify",28,"Today’s Stars"),
+    Player("Raphinha","RW/LW",89,95,"Brazil • Club to verify",29,"Today’s Stars"),
+    Player("Ousmane Dembélé","RW",90,100,"France • Club to verify",29,"Today’s Stars"),
+    Player("Khvicha Kvaratskhelia","LW",89,95,"Georgia • Club to verify",25,"Today’s Stars"),
+    Player("Victor Osimhen","ST",89,100,"Nigeria • Club to verify",27,"Today’s Stars"),
+    Player("Lautaro Martínez","ST",90,105,"Argentina • Club to verify",29,"Today’s Stars"),
+    Player("William Saliba","CB",90,95,"France • Club to verify",25,"Today’s Stars"),
+    Player("Pau Cubarsí","CB",87,75,"Spain • Club to verify",19,"Today’s Stars"),
+    Player("Achraf Hakimi","RB",90,90,"Morocco • Club to verify",28,"Today’s Stars"),
+    Player("Alphonso Davies","LB",88,80,"Canada • Club to verify",26,"Today’s Stars"),
+    Player("Gianluigi Donnarumma","GK",90,70,"Italy • Club to verify",27,"Today’s Stars"),
+    Player("Julián Álvarez","ST/CF",89,95,"Argentina • Club to verify",26,"Today’s Stars"),
+    Player("Alexander Isak","ST",89,100,"Sweden • Club to verify",27,"Today’s Stars"),
+    Player("Moisés Caicedo","CDM",88,90,"Ecuador • Club to verify",25,"Today’s Stars"),
+    Player("João Neves","CM/CDM",88,90,"Portugal • Club to verify",22,"Today’s Stars"),
+    Player("Desire Doue","LW/CAM",87,85,"France • Club to verify",21,"Today’s Stars"),
+    Player("Endrick","ST",85,75,"Brazil • Club to verify",20,"Today’s Stars"),
+    Player("Cristiano Ronaldo","ST",96,100,"Portugal • Icon / club history",41,"Our Era"),
+    Player("Lionel Messi","RW/CAM",96,100,"Argentina • Icon / club history",39,"Our Era"),
+    Player("Neymar Jr","LW/CAM",94,90,"Brazil • Icon / club history",34,"Our Era"),
+    Player("Luis Suárez","ST",92,75,"Uruguay • Icon / club history",39,"Our Era"),
+    Player("Luka Modrić","CM",94,70,"Croatia • Icon / club history",41,"Our Era"),
+    Player("Toni Kroos","CM",93,65,"Germany • Retired",36,"Our Era"),
+    Player("Karim Benzema","ST",93,70,"France • Icon / club history",38,"Our Era"),
+    Player("Robert Lewandowski","ST",94,80,"Poland • Icon / club history",38,"Our Era"),
+    Player("Sergio Ramos","CB",92,55,"Spain • Icon / club history",40,"Our Era"),
+    Player("Sergio Busquets","CDM",91,45,"Spain • Retired",38,"Our Era"),
+    Player("Gareth Bale","RW",92,60,"Wales • Retired",37,"Our Era"),
+    Player("Eden Hazard","LW",91,50,"Belgium • Retired",35,"Our Era"),
+    Player("Mohamed Salah","RW",92,95,"Egypt • Club to verify",34,"Our Era"),
+    Player("Kevin De Bruyne","CM/CAM",93,85,"Belgium • Club to verify",35,"Our Era"),
+    Player("Virgil van Dijk","CB",91,70,"Netherlands • Club to verify",35,"Our Era"),
+    Player("Harry Kane","ST",92,95,"England • Club to verify",33,"Our Era"),
+    Player("Antoine Griezmann","CF/CAM",91,65,"France • Club to verify",35,"Our Era"),
+    Player("Manuel Neuer","GK",92,45,"Germany • Club to verify",40,"Our Era"),
+    Player("Thibaut Courtois","GK",92,65,"Belgium • Club to verify",34,"Our Era"),
+    Player("Sadio Mané","LW",90,45,"Senegal • Club to verify",34,"Our Era"),
+    Player("Alessandro Del Piero","CF/SS",94,80,"Italy • Icon / retired",52,"Dad’s Era"),
+    Player("Andrea Pirlo","CM/CDM",94,75,"Italy • Icon / retired",47,"Dad’s Era"),
+    Player("Zinedine Zidane","CAM/CM",97,120,"France • Icon / retired",54,"Dad’s Era"),
+    Player("Ronaldinho","LW/CAM",96,110,"Brazil • Icon / retired",46,"Dad’s Era"),
+    Player("Ronaldo Nazário","ST",97,120,"Brazil • Icon / retired",50,"Dad’s Era"),
+    Player("Thierry Henry","ST/LW",95,100,"France • Icon / retired",49,"Dad’s Era"),
+    Player("Kaká","CAM",94,85,"Brazil • Icon / retired",44,"Dad’s Era"),
+    Player("Francesco Totti","CF/CAM",94,75,"Italy • Icon / retired",50,"Dad’s Era"),
+    Player("Paolo Maldini","CB/LB",97,100,"Italy • Icon / retired",58,"Dad’s Era"),
+    Player("Gianluigi Buffon","GK",96,65,"Italy • Icon / retired",48,"Dad’s Era"),
+    Player("Fabio Cannavaro","CB",94,65,"Italy • Icon / retired",53,"Dad’s Era"),
+    Player("Alessandro Nesta","CB",94,65,"Italy • Icon / retired",50,"Dad’s Era"),
+    Player("Steven Gerrard","CM",95,85,"England • Icon / retired",46,"Dad’s Era"),
+    Player("Frank Lampard","CM",94,80,"England • Icon / retired",48,"Dad’s Era"),
+    Player("Wayne Rooney","ST/CAM",95,85,"England • Icon / retired",41,"Dad’s Era"),
+    Player("Paul Scholes","CM",94,70,"England • Icon / retired",52,"Dad’s Era"),
+    Player("David Beckham","RM/CM",94,75,"England • Icon / retired",51,"Dad’s Era"),
+    Player("Xavi","CM",95,90,"Spain • Icon / retired",46,"Dad’s Era"),
+    Player("Andrés Iniesta","CM/CAM",95,90,"Spain • Icon / retired",42,"Dad’s Era"),
+    Player("Carles Puyol","CB",93,55,"Spain • Icon / retired",48,"Dad’s Era"),
+    Player("Iker Casillas","GK",94,60,"Spain • Icon / retired",45,"Dad’s Era"),
+    Player("Didier Drogba","ST",93,65,"Ivory Coast • Icon / retired",48,"Dad’s Era"),
+    Player("Samuel Eto’o","ST",94,65,"Cameroon • Icon / retired",45,"Dad’s Era"),
+    Player("Clarence Seedorf","CM",93,60,"Netherlands • Icon / retired",50,"Dad’s Era"),
+    Player("Andrea Barzagli","CB",91,40,"Italy • Icon / retired",45,"Dad’s Era"),
+    Player("Pelé","ST/CF",99,150,"Brazil • Icon / deceased",82,"Grandpa’s Era"),
+    Player("Diego Maradona","CAM/SS",99,150,"Argentina • Icon / deceased",60,"Grandpa’s Era"),
+    Player("Johan Cruyff","CF/CAM",98,130,"Netherlands • Icon / deceased",68,"Grandpa’s Era"),
+    Player("Franz Beckenbauer","CB/Libero",98,120,"Germany • Icon / deceased",78,"Grandpa’s Era"),
+    Player("Alfredo Di Stéfano","CF",97,110,"Argentina • Icon / deceased",88,"Grandpa’s Era"),
+    Player("Ferenc Puskás","ST",97,100,"Hungary • Icon / deceased",79,"Grandpa’s Era"),
+    Player("Garrincha","RW",96,90,"Brazil • Icon / deceased",49,"Grandpa’s Era"),
+    Player("Eusébio","ST",96,90,"Portugal • Icon / deceased",71,"Grandpa’s Era"),
+    Player("George Best","RW",96,90,"Northern Ireland • Icon / deceased",59,"Grandpa’s Era"),
+    Player("Bobby Charlton","CM/AM",96,85,"England • Icon / deceased",86,"Grandpa’s Era"),
+    Player("Gerd Müller","ST",97,95,"Germany • Icon / deceased",75,"Grandpa’s Era"),
+    Player("Michel Platini","CAM/CM",96,90,"France • Icon / retired",71,"Grandpa’s Era"),
+    Player("Zico","CAM",96,90,"Brazil • Icon / retired",73,"Grandpa’s Era"),
+    Player("Sócrates","CM/CAM",94,75,"Brazil • Icon / deceased",57,"Grandpa’s Era"),
+    Player("Lev Yashin","GK",98,90,"Soviet Union • Icon / deceased",60,"Grandpa’s Era"),
+    Player("Bobby Moore","CB",96,80,"England • Icon / deceased",51,"Grandpa’s Era"),
+    Player("Paolo Rossi","ST",94,70,"Italy • Icon / deceased",64,"Grandpa’s Era"),
+    Player("Rivelino","LW/CAM",95,75,"Brazil • Icon / retired",80,"Grandpa’s Era"),
+    Player("Raymond Kopa","CAM/RW",94,70,"France • Icon / deceased",85,"Grandpa’s Era"),
+    Player("Gianni Rivera","CAM",93,65,"Italy • Icon / retired",83,"Grandpa’s Era"),
 )
 
 class MainActivity : ComponentActivity() {
@@ -116,7 +198,7 @@ fun FAFC27App() {
                         val m=managers[turn]
                         if(amount <= m.budget && m.squad.size < squadSize) {
                             m.budget-=amount; m.squad.add(p); available=available.filterNot { it.name==p.name }; passCount=0
-                            log="${m.name} signed ${p.name} for $$amountM."
+                            log="${m.name} signed ${p.name} for $${amount}M."
                             advance(managers, available, turn, squadSize) { t,p2 -> turn=t; current=p2; bid=1; if(p2==null) screen="competitions" }
                         } else log="Not enough budget or squad is full."
                     },
@@ -310,13 +392,14 @@ fun CompetitionScreen(ms:List<Manager>,onCompetition:(Int,String)->Unit,onClubSe
 
 private fun simulate(ms:List<Manager>):List<Standing> {
     return ms.map { m ->
-        val strength=if(m.squad.isEmpty()) 65 else m.squad.map{it.rating}.average()
-        val w=(strength/14).toInt().coerceIn(2,8)
-        val d=Random.nextInt(1,4); val l=(10-w-d).coerceAtLeast(0)
-        val gf=Random.nextInt(12,30)+(strength-75).toInt().coerceAtLeast(0)/4
-        val ga=Random.nextInt(8,25)
-        Standing(m.name,10,w,d,l,gf,ga,w*3+d)
-    }.sortedWith(compareByDescending<Standing> { it.points }.thenByDescending { it.gf-it.ga })
+        val strength: Double = if (m.squad.isEmpty()) 65.0 else m.squad.map { it.rating }.average()
+        val w = (strength / 14.0).toInt().coerceIn(2, 8)
+        val d = Random.nextInt(1, 4)
+        val l = (10 - w - d).coerceAtLeast(0)
+        val gf = Random.nextInt(12, 30) + (strength - 75.0).toInt().coerceAtLeast(0) / 4
+        val ga = Random.nextInt(8, 25)
+        Standing(m.name, 10, w, d, l, gf, ga, w * 3 + d)
+    }.sortedWith(compareByDescending<Standing> { it.points }.thenByDescending { it.gf - it.ga })
 }
 
 @Composable
@@ -391,7 +474,7 @@ fun PlayerCard(player:Player, modifier:Modifier=Modifier, onClick:(()->Unit)?=nu
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(player.name, fontWeight=FontWeight.Bold, fontSize=16.sp, maxLines=1, overflow=TextOverflow.Ellipsis)
-            Text("${player.pos}  •  ${player.nationality}", color=Muted, fontSize=11.sp)
+            Text("${player.pos}  •  ${player.nationality}  •  ${player.era}", color=Muted, fontSize=10.sp)
             Text(player.currentClub, color=Crimson, fontSize=11.sp)
         }
         Column(horizontalAlignment=Alignment.End) {
@@ -410,6 +493,7 @@ fun PlayerProfileDialog(player:Player,onClose:()->Unit) {
             PlayerPortrait(player, Modifier.fillMaxWidth().height(170.dp))
             Text(player.name, fontSize=23.sp, fontWeight=FontWeight.Black)
             Text("${live?.nationality ?: player.nationality}  •  Age ${live?.age ?: player.age}  •  ${player.pos}", color=Muted)
+            Text("ERA  /  ${player.era}", color=Crimson, fontWeight=FontWeight.Bold)
             Text("CURRENT CLUB  /  ${live?.club ?: player.currentClub}", color=Crimson, fontWeight=FontWeight.Bold)
             Text(if(live?.club!=null) "Live profile lookup available" else "Using saved club information; live lookup unavailable", color=Muted, fontSize=9.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween) {
